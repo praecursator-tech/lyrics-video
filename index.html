@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lyrics Video — export texte en vidéo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <section id="screen-home" class="screen">
+    <h1>Lyrics Video</h1>
+    <p class="subtitle">Transforme tes textes en vidéo sous-titrée .MP4</p>
+
+    <button id="btn-new" class="primary">＋ Créer un lyrics-video</button>
+    <button id="btn-library">▤ Mes lyrics-videos</button>
+
+    <div class="cloud-box">
+      <label for="token-input">Token GitHub (sauvegarde en ligne) :</label>
+      <input id="token-input" type="password" placeholder="ghp_…">
+      <button id="btn-save-token">Enregistrer le token</button>
+      <button id="btn-cloud-save">☁ Sauvegarder en ligne</button>
+      <button id="btn-cloud-load">⇩ Récupérer ma sauvegarde en ligne</button>
+      <p id="cloud-status"></p>
+    </div>
+  </section>
+
+  <section id="screen-editor" class="screen hidden">
+    <h1 id="editor-heading">Nouveau lyrics-video</h1>
+
+    <label for="song-title">Titre de la chanson :</label>
+    <input id="song-title" type="text" placeholder="Ex : Ma chanson — Autriche 2026">
+
+    <p class="hint">Chaque bloc = un paragraphe (couplet, refrain…) suivi de sa durée en secondes.
+    Le texte est découpé automatiquement en segments affichés l'un après l'autre,
+    comme des sous-titres, pour que tout soit débité pendant la durée indiquée.</p>
+
+    <div id="paragraph-rows"></div>
+
+    <button id="btn-add-row">＋ Ajouter un paragraphe</button>
+    <p id="editor-total"></p>
+    <p id="editor-msg"></p>
+
+    <button id="btn-view-export" class="primary">▶ Visualiser / Exporter la vidéo</button>
+    <button id="btn-save-local">💾 Enregistrer dans mes lyrics-videos</button>
+    <button id="btn-editor-back">← Retour</button>
+  </section>
+
+  <section id="screen-library" class="screen hidden">
+    <h1>Mes lyrics-videos</h1>
+    <ul id="library-list"></ul>
+    <p id="library-empty" class="hint hidden">Aucun lyrics-video enregistré pour le moment.</p>
+    <button id="btn-library-back" class="primary">← Retour au menu</button>
+  </section>
+
+  <section id="screen-viewer" class="screen hidden">
+    <h1 id="viewer-song-title">—</h1>
+
+    <canvas id="video-canvas" width="960" height="540"></canvas>
+
+    <div id="viewer-controls">
+      <button id="btn-play">▶ Aperçu</button>
+      <button id="btn-stop" class="hidden">⏹ Arrêter</button>
+      <span id="viewer-time">0:00 / 0:00</span>
+    </div>
+
+    <button id="btn-export" class="primary">⬇ Exporter en .MP4 (1920×1080)</button>
+    <div id="export-progress-wrap" class="hidden">
+      <progress id="export-progress" max="100" value="0"></progress>
+      <span id="export-percent">0 %</span>
+    </div>
+    <p id="viewer-status"></p>
+
+    <button id="btn-viewer-back">← Retour à l'éditeur</button>
+  </section>
+
+</main>
+
+<script src="vendor/mp4-muxer.js"></script>
+<script src="video.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
