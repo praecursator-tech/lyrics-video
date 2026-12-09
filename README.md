@@ -7,14 +7,14 @@ Site web simple pour transformer des textes (rap, poésie…) en vidéo sous-tit
 1. **Créer un lyrics-video** — depuis le menu principal.
 2. Dans l'éditeur : donner un **titre**, puis pour chaque paragraphe (couplet, refrain…) saisir le **texte** et sa **durée en secondes**. Le bouton **＋ Ajouter un paragraphe** permet de gérer les changements de rythme.
 3. **▶ Visualiser / Exporter la vidéo** — ouvre la page d'aperçu :
-   - **▶ Aperçu** : lecture en direct du rendu (fond noir, texte blanc centré, fondu entre les segments).
+   - **▶ Aperçu** : lecture en direct du rendu (fond noir, texte blanc centré, écriture progressive du texte).
    - **⬇ Exporter en .MP4** : génère un vrai fichier `1920×1080` à 30 i/s, téléchargeable.
    - **← Retour** pour revenir à l'éditeur.
 4. **💾 Enregistrer** sauvegarde la chanson dans **Mes lyrics-videos** (stockage local du navigateur), où elle peut être consultée, modifiée ou supprimée.
 
-### Découpage automatique
+### Écoulement continu du texte
 
-Chaque paragraphe est découpé en segments d'environ 140 caractères maximum, répartis uniformément sur la durée indiquée (minimum 1,5 s par segment). Les segments s'enchaînent sans coupure : à la fin de la durée totale, tout le texte a été affiché, comme un sous-titrage de film.
+Le texte n'est pas affiché par écrans fixes : il **s'écrit caractère après caractère, à rythme constant**, pendant toute la durée indiquée du paragraphe. Le débit est calibré paragraphe par paragraphe (longueur du texte ÷ durée) pour que le texte entier soit affiché exactement à la fin de sa durée — l'expérience du spectateur est celle d'un texte qui se débite au rythme du morceau. Quand plus de 4 lignes sont visibles, le bloc glisse vers le haut (style téléprompteur).
 
 ## Sauvegarde en ligne (token GitHub)
 
@@ -44,5 +44,5 @@ L'export utilise **WebCodecs + H.264** : Chrome, Edge et Safari récents le gèr
 - `index.html` — structure des quatre écrans (accueil, éditeur, bibliothèque, visualiseur)
 - `style.css` — mise en page sobre (carte blanche, police système)
 - `app.js` — navigation, éditeur, bibliothèque, sauvegarde locale et gist GitHub
-- `video.js` — découpage en segments, rendu canvas, export MP4 (WebCodecs + mp4-muxer)
+- `video.js` — timeline des paragraphes, écoulement du texte, rendu canvas, export MP4 (WebCodecs + mp4-muxer)
 - `vendor/mp4-muxer.js` — [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) v5.2.1 (vendored)

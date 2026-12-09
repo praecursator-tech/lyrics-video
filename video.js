@@ -5,57 +5,22 @@ const LV_HEIGHT = 1080;
 const LV_FPS = 30;
 const LV_BG = "#000000";
 const LV_COLOR = "#ffffff";
-const LV_MAX_CHARS = 140;
-const LV_MIN_SEGMENT = 1.5;
-const LV_FADE = 0.25;
+const LV_FONT_SIZE = 64;
+const LV_MAX_LINES = 4;
 const LV_AVC_CANDIDATES = ["avc1.640028", "avc1.4d0032", "avc1.42003e", "avc1.42001f"];
 
-function chunkByChars(text, maxChars) {
-  const words = text.split(/\s+/).filter(Boolean);
-  const chunks = [];
-  let cur = "";
-  for (const w of words) {
-    if (cur && (cur + " " + w).length > maxChars) {
-      chunks.push(cur);
-      cur = w;
-    } else {
-      cur = cur ? cur + " " + w : w;
-    }
-  }
-  if (cur) chunks.push(cur);
-  return chunks;
-}
-
-function chunkByCount(text, count) {
-  const words = text.split(/\s+/).filter(Boolean);
-  const groups = [];
-  const per = Math.ceil(words.length / count);
-  for (let i = 0; i < words.length; i += per) {
-    groups.push(words.slice(i, i + per).join(" "));
-  }
-  return groups;
-}
-
-function computeSegments(song) {
-  const segments = [];
+function buildTimeline(song) {
+  const timeline = [];
   let t = 0;
   for (const p of song.paragraphs) {
     const dur = Math.max(0, Number(p.duration) || 0);
     const text = String(p.text || "").replace(/\s+/g, " ").trim();
-    if (!text || dur <= 0) {
-      t += dur;
-      continue;
+    if (text && dur > 0) {
+      timeline.push({ text, start: t, end: t + dur, rate: text.length / dur });
     }
-    let chunks = chunkByChars(text, LV_MAX_CHARS);
-    const maxSegs = Math.max(1, Math.floor(dur / LV_MIN_SEGMENT));
-    if (chunks.length > maxSegs) chunks = chunkByCount(text, maxSegs);
-    const per = dur / chunks.length;
-    chunks.forEach((c, i) => {
-      segments.push({ text: c, start: t + i * per, end: t + (i + 1) * per });
-    });
     t += dur;
   }
-  return segments;
+  return timeline;
 }
 
 function totalDuration(song) {
@@ -79,43 +44,60 @@ function wrapLines(ctx, text, maxWidth) {
   return lines;
 }
 
-function drawFrame(ctx, width, height, segments, t) {
+const wrapCache = new Map();
+
+function getWrappedLines(ctx, text, maxWidth) {
+  const key = maxWidth + "\u0000" + text;
+  let lines = wrapCache.get(key);
+  if (!lines) {
+    let count = 0;
+    lines = wrapLines(ctx, text, maxWidth).map(lineText => {
+      const entry = { text: lineText, start: count };
+      count += lineText.length + 1;
+      return entry;
+    });
+    wrapCache.set(key, lines);
+  }
+  return lines;
+}
+
+function drawFrame(ctx, width, height, timeline, t) {
   ctx.fillStyle = LV_BG;
   ctx.fillRect(0, 0, width, height);
-  if (!segments.length) return;
-  let seg = segments.find(s => t >= s.start && t < s.end);
-  if (!seg) seg = t < segments[0].start ? segments[0] : segments[segments.length - 1];
+  if (!timeline.length) return;
+  let para = timeline.find(p => t >= p.start && t < p.end);
+  if (!para) para = t < timeline[0].start ? timeline[0] : timeline[timeline.length - 1];
+  const dur = para.end - para.start;
+  const progress = dur > 0 ? Math.min(1, Math.max(0, (t - para.start) / dur)) : 1;
+  const visibleChars = Math.min(
+    para.text.length,
+    Math.max(1, Math.ceil(progress * para.text.length))
+  );
 
   const scale = width / LV_WIDTH;
-  const maxWidth = width * 0.82;
-  let fontSize = 64 * scale;
-  let lines;
-  for (;;) {
-    ctx.font = "700 " + fontSize + "px system-ui, 'Segoe UI', sans-serif";
-    lines = wrapLines(ctx, seg.text, maxWidth);
-    if (lines.length <= 5 || fontSize <= 30 * scale) break;
-    fontSize -= 4 * scale;
-  }
-
-  const lineH = fontSize * 1.35;
-  const blockH = lines.length * lineH;
-  let y = (height - blockH) / 2 + lineH / 2 + fontSize * 0.35;
+  const fontSize = LV_FONT_SIZE * scale;
+  ctx.font = "700 " + fontSize + "px system-ui, 'Segoe UI', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = LV_COLOR;
 
-  const fade = Math.min(
-    1,
-    (t - seg.start) / LV_FADE,
-    (seg.end - t) / LV_FADE
-  );
-  ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+  const lines = getWrappedLines(ctx, para.text, width * 0.82);
+  let lastLine = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].start < visibleChars) lastLine = i;
+    else break;
+  }
+  const firstLine = Math.max(0, lastLine - (LV_MAX_LINES - 1));
 
-  for (const line of lines) {
-    ctx.fillText(line, width / 2, y);
+  const lineH = fontSize * 1.35;
+  const blockH = (lastLine - firstLine + 1) * lineH;
+  let y = (height - blockH) / 2 + lineH / 2 + fontSize * 0.35;
+  for (let i = firstLine; i <= lastLine; i++) {
+    const line = lines[i];
+    const text = line.text.slice(0, Math.max(0, visibleChars - line.start));
+    if (text) ctx.fillText(text, width / 2, y);
     y += lineH;
   }
-  ctx.globalAlpha = 1;
 }
 
 async function pickAvcCodec() {
@@ -141,9 +123,9 @@ async function exportSongToMp4(song, onProgress) {
   if (!codec) {
     throw new Error("L'export MP4 nécessite un navigateur avec WebCodecs (Chrome, Edge ou Safari récents).");
   }
-  const segments = computeSegments(song);
+  const timeline = buildTimeline(song);
   const total = totalDuration(song);
-  if (!segments.length || total <= 0) {
+  if (!timeline.length || total <= 0) {
     throw new Error("Rien à exporter : ajoute au moins un paragraphe avec une durée.");
   }
   const canvas = document.createElement("canvas");
@@ -174,7 +156,7 @@ async function exportSongToMp4(song, onProgress) {
   const frameDur = Math.round(1000000 / LV_FPS);
   for (let i = 0; i < frames; i++) {
     if (encError) throw encError;
-    drawFrame(ctx, LV_WIDTH, LV_HEIGHT, segments, i / LV_FPS);
+    drawFrame(ctx, LV_WIDTH, LV_HEIGHT, timeline, i / LV_FPS);
     const frame = new VideoFrame(canvas, {
       timestamp: Math.round((i * 1000000) / LV_FPS),
       duration: frameDur
@@ -192,5 +174,5 @@ async function exportSongToMp4(song, onProgress) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { computeSegments, totalDuration, chunkByChars, chunkByCount, wrapLines, drawFrame };
+  module.exports = { buildTimeline, totalDuration, wrapLines, getWrappedLines, drawFrame };
 }

@@ -247,7 +247,7 @@ function openViewer(song, origin) {
   $("btn-export").disabled = false;
   stopPreview();
   const canvas = $("video-canvas");
-  drawFrame(canvas.getContext("2d"), canvas.width, canvas.height, computeSegments(song), 0);
+  drawFrame(canvas.getContext("2d"), canvas.width, canvas.height, buildTimeline(song), 0);
   updateTimeLabel(0);
   showScreen("screen-viewer");
 }
@@ -257,12 +257,12 @@ function updateTimeLabel(t) {
 }
 
 function previewLoop(ts) {
-  const segs = computeSegments(previewSong);
+  const timeline = buildTimeline(previewSong);
   if (previewStart === null) previewStart = ts;
   const t = (ts - previewStart) / 1000;
   const total = totalDuration(previewSong);
   const canvas = $("video-canvas");
-  drawFrame(canvas.getContext("2d"), canvas.width, canvas.height, segs, Math.min(t, total));
+  drawFrame(canvas.getContext("2d"), canvas.width, canvas.height, timeline, Math.min(t, total));
   updateTimeLabel(Math.min(t, total));
   if (t >= total) {
     stopPreview();
